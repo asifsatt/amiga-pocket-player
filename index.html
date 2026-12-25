@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Amiga pocket player</title>
+<meta name="claude:search" content="A browser player for Amiga WHDLoad games on iPhone, iPad and computers. Pick your own .lha game file, optionally a Kickstart ROM, and play with on-screen joypad buttons, a keyboard or a controller. An Amiga and CD32 emulator page in sea blue and orange.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--sea:#0b5fa5;--deep:#06345f;--foam:#eaf6ff;--fin:#ff7a1a;--ink:#04213d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:#fff;font:17px/1.5 "Trebuchet MS","Avenir Next",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+#home{min-height:100vh;display:flex;flex-direction:column}
+svg.art{display:block;width:100%;height:min(42vh,340px);background:#8fd3ff}
+main{flex:1;background:var(--sea);padding:20px 16px 36px}
+.in{max-width:620px;margin:auto}
+h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0 0 8px}
+p{margin:0 0 16px}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--deep);border-radius:14px;padding:12px 14px;margin:0 0 10px;min-height:64px;cursor:pointer}
+.pick b{display:block}.pick span span{display:block;font-size:15px;color:#cfe8ff;overflow-wrap:anywhere}
+.pick i{flex:none;font-style:normal;background:var(--foam);color:var(--ink);border-radius:999px;padding:9px 16px;font-size:16px}
+.pick:focus-within{outline:3px solid #fff}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+label.chk{display:flex;gap:12px;align-items:center;min-height:44px}
+label.chk input{width:22px;height:22px;accent-color:var(--fin)}
+button{font:inherit}
+#play{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--fin);color:#2b1000;font-weight:700;font-size:20px;margin:8px 0 14px;cursor:pointer}
+#play:disabled{background:#4f86b5;color:#dcecf9;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#msg{min-height:1.5em;font-size:16px}
+details{font-size:16px;border-top:1px solid #3f86c2;padding:10px 0}summary{min-height:32px;cursor:pointer;font-weight:700}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0}dt{font-weight:700}dd{margin:0}
+#stage{position:fixed;inset:0;background:#000;touch-action:none;-webkit-user-select:none;user-select:none}
+a{color:#fff}
+/* 4:3 picture: centred in landscape, at the top in portrait so thumbs stay clear of it */
+#stage .ejs_canvas_parent{display:flex;align-items:center;justify-content:center}
+#stage .ejs_canvas{width:min(100vw,133.33vh)!important;width:min(100vw,133.33dvh)!important;height:auto!important;aspect-ratio:4/3}
+@media(orientation:portrait) and (pointer:coarse){#stage .ejs_canvas_parent{align-items:flex-start;padding-top:44px}}
+#stage .ejs_virtualGamepad_button{width:58px;height:58px;line-height:56px;border:2px solid #fff9;color:#fff}
+#stage .ejs_virtualGamepad_right{width:150px;height:150px}
+@media(orientation:landscape) and (pointer:coarse){#stage .ejs_virtualGamepad_bottom{left:10px;margin-left:0;bottom:-34px}}
+#stage .b_red{background:#c8202aaa}#stage .b_blue{background:#1c56d0aa}#stage .b_green{background:#17803daa}#stage .b_yellow{background:#a87c00aa}
+</style></head><body>
+<div id="home">
+<svg class="art" viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<rect width="800" height="340" fill="#8fd3ff"/><circle cx="640" cy="80" r="44" fill="#fff3b0"/>
+<path d="M0 170q50-26 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0v170H0z" fill="#2f97dc"/>
+<path d="M0 220q50-22 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0v120H0z" fill="#0b5fa5"/>
+<g transform="translate(400 150) rotate(-14)"><path d="M-92 0l-52-42q10 42 0 84z" fill="#e05a00"/><path d="M-20-44q30-46 62-34l-8 40z" fill="#e05a00"/><ellipse rx="104" ry="54" fill="#ff7a1a"/><path d="M-60 30q70 40 140-4-60 6-140 4z" fill="#ffd9a8"/><circle cx="58" cy="-14" r="17" fill="#fff"/><circle cx="64" cy="-14" r="8" fill="#04213d"/><path d="M66 18q16 6 28-4" stroke="#04213d" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-14 8q-34 6-40 34 34-2 52-26z" fill="#e05a00"/></g>
+<g fill="none" stroke="#fff" stroke-width="4"><circle cx="560" cy="250" r="12"/><circle cx="596" cy="214" r="7"/><circle cx="230" cy="262" r="9"/></g>
+</svg>
+<main><div class="in">
+<h1>Amiga pocket player</h1>
+<p>Choose your WHDLoad game and press play. Your files stay on this device.</p>
+<label class="pick"><span><b>Game file</b><span id="gname">An .lha file</span></span><i>Choose</i><input id="game" type="file"></label>
+<label class="pick"><span><b>Kickstart 3.1 ROM (A1200)</b><span id="rname">Optional. Without one, a free replacement is used</span></span><i>Choose</i><input id="rom" type="file"></label>
+<label class="chk"><input id="keep" type="checkbox" checked>Remember these files on this device</label>
+<button id="play" disabled>Play</button>
+<div id="msg" role="status"></div>
+<details><summary>Controls</summary><dl><dt>D-pad</dt><dd>move; up jumps</dd><dt>Red</dt><dd>fire, or start the game</dd><dt>Blue</dt><dd>second button</dd><dt>Yellow, Green</dt><dd>extra CD32 pad buttons</dd><dt>Play</dt><dd>pause</dd></dl><p>Bluetooth controllers work too. Turn the phone sideways for more room.</p></details>
+<details><summary>Saving your place</summary><p>Open the menu with the three lines at the top right. Save state keeps your exact position in this browser, and load state returns to it. Clearing website data removes it.</p></details>
+<details><summary>Open source software</summary><p>Runs on <a href="https://github.com/EmulatorJS/EmulatorJS">EmulatorJS</a> 4.2.3 (GPL-3.0) and the <a href="https://github.com/EmulatorJS/libretro-uae">PUAE core</a> (GPL-2.0), rebuilt from source. No games or commercial ROMs are included.</p></details>
+</div></main></div>
+<div id="stage" hidden><div id="gamebox"></div></div>
+<script>
+{
+// Some private modes throw on any storage access. Treat that as "no storage" so the game still runs.
+for(const k of ['localStorage','indexedDB']){let ok=false;try{ok=!!window[k]}catch{}if(!ok)try{Object.defineProperty(window,k,{value:undefined,configurable:true})}catch{}}
+const $=i=>document.getElementById(i), files={game:null,rom:null};
+// ---- remembered files (IndexedDB, this browser only)
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('pocket-player',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=async(mode,fn)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})};
+const say=t=>{$('msg').textContent=t};
+const show=()=>{
+  if(files.game)$('gname').textContent=files.game.name;
+  if(files.rom)$('rname').textContent=files.rom.name;
+  $('play').disabled=!files.game;
+};
+const isLha=b=>b[2]===45&&b[3]===108&&b[4]===104&&b[6]===45; // "-lhN-"
+async function take(kind,file){
+  const data=new Uint8Array(await file.arrayBuffer());
+  if(kind==='game'&&!isLha(data))return say('That is not an .lha archive. Choose the original .lha file, not an unpacked copy.');
+  if(kind==='rom'&&data.length!==524288)return say('An A1200 Kickstart 3.1 ROM is exactly 512 KB. This file is not.');
+  files[kind]={name:file.name,data};say('');show();
+  if($('keep').checked)store('readwrite',s=>s.put(files[kind],kind)).catch(()=>{});
+}
+for(const k of ['game','rom'])$(k).addEventListener('change',e=>{if(e.target.files[0])take(k,e.target.files[0]).catch(()=>say('Could not read that file.'))});
+$('keep').addEventListener('change',e=>{
+  if(!e.target.checked)store('readwrite',s=>s.clear()).catch(()=>{});
+  else for(const k in files)if(files[k])store('readwrite',s=>s.put(files[k],k)).catch(()=>{});
+});
+(async()=>{for(const k of ['game','rom']){const v=await store('readonly',s=>s.get(k));if(v&&!files[k])files[k]=v}show()})().catch(()=>{});
+
+// ---- emulator
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src));document.head.append(s)});
+async function bytes(url,total){
+  const r=await fetch(url);if(!r.ok)throw new Error('Could not load '+url);
+  if(!r.body)return new Uint8Array(await r.arrayBuffer());
+  const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;say('Loading the Amiga: '+Math.min(99,Math.round(n/total*100))+'%')}
+  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+}
+const pad=[
+  {type:'dpad',id:'dpad',location:'left',left:'50%',right:'50%',top:'50%',joystickInput:false,inputValues:[4,5,6,7]},
+  {type:'button',text:'Red',id:'red',location:'right',left:46,top:92,fontSize:15,input_value:0},
+  {type:'button',text:'Blue',id:'blue',location:'right',left:92,top:46,fontSize:15,input_value:8},
+  {type:'button',text:'Green',id:'green',location:'right',left:0,top:46,fontSize:15,input_value:1},
+  {type:'button',text:'Yellow',id:'yellow',location:'right',left:46,top:0,fontSize:15,input_value:9},
+  {type:'button',text:'Play',id:'start',location:'center',left:60,fontSize:15,block:true,input_value:3},
+  {type:'button',text:'Keys',id:'select',location:'center',left:-5,fontSize:15,block:true,input_value:2}
+];
+$('play').addEventListener('click',async()=>{
+  $('play').disabled=true;say('Loading the Amiga');
+  try{
+    const options={puae_kickstart:files.rom?'auto':'aros',puae_model:'A1200',puae_crop:'auto'};
+    const wasm=await bytes('core/puae_libretro.wasm',29117837);
+    const css=document.createElement('link');css.rel='stylesheet';css.href='ejs/emulator.css';document.head.append(css);
+    for(const f of ['emulator','nipplejs','shaders','storage','gamepad','GameManager','compression'])await script('ejs/src/'+f+'.js');
+    await script('core/puae_libretro.js');
+    // Hand the core over directly instead of downloading a packed copy.
+    const runtime=window.EJS_Runtime;
+    window.EJS_Runtime=o=>{o.wasmBinary=wasm;return runtime(o)};
+    EmulatorJS.prototype.downloadGameCore=function(){
+      this.defaultCoreOpts={supportsMouse:true,file:'PUAE/PUAE.opt',settings:options};this.extensions=['lha'];this.coreName='puae';this.saveFileExt='nvr';
+      this.repository='https://github.com/EmulatorJS/libretro-uae';this.enableMouseLock=false;this.initModule(wasm);
+    };
+    EmulatorJS.prototype.checkForUpdates=()=>{};
+    if(!window.indexedDB)EJS_GameManager.prototype.mountFileSystems=async function(){this.mkdir('/data');this.mkdir('/data/saves')};
+    // Leave the archives packed: the Amiga side reads the .lha itself.
+    EmulatorJS.prototype.checkCompression=async(d,m,each)=>{if(each){each('!!notCompressedData',d);return {}}return {'!!notCompressedData':d}};
+    const name=files.game.name.replace(/[^\w.\-]/g,'_').replace(/\.lha$|$/i,m=>'.lha'),base=name.replace(/\.lha$/i,'');
+    $('home').hidden=true;$('stage').hidden=false;
+    window.EJS_emulator=new EmulatorJS('#gamebox',{
+      gameUrl:new File([files.game.data],name),gameName:base,dataPath:'ejs/',system:'puae',startOnLoad:true,threads:false,
+      disableLocalStorage:true,disableDatabases:true,color:'#ff7a1a',backgroundColor:'#000',VirtualGamepadSettings:pad,
+      defaultOptions:{...options,'save-state-location':'browser'},
+      externalFiles:files.rom?{'/kick40068.A1200':new Blob([files.rom.data])}:undefined,
+      buttonOpts:{netplay:false,cheat:false,cacheManager:false,screenshot:false,screenRecord:false,saveSavFiles:false,loadSavFiles:false},shaders:{}
+    });
+    // EmulatorJS can leave the touch pad hidden after its first resize; bring it back once that settles.
+    // The core writes in-game saves here; point it at the folder EmulatorJS keeps in IndexedDB.
+    EJS_emulator.on('saveDatabaseLoaded',fs=>{
+      const dir='/home/web_user/retroarch/userdata';let at='';
+      for(const part of dir.split('/').slice(1)){at+='/'+part;if(!fs.analyzePath(at).exists)fs.mkdir(at)}
+      if(!fs.analyzePath(dir+'/saves').exists)fs.symlink('/data/saves',dir+'/saves');
+    });
+    EJS_emulator.on('start',()=>setTimeout(()=>EJS_emulator.hasTouchScreen&&EJS_emulator.toggleVirtualGamepad(true),600));
+  }catch(e){console.error(e);$('home').hidden=false;$('stage').hidden=true;$('play').disabled=false;say('Could not start: '+e.message+'. Reload the page and try again.')}
+});
+}
+</script></body></html>
